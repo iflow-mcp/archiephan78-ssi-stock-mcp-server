@@ -26,14 +26,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-VALID_MARKETS = ["HOSE", "HNX", "UPCOM", "DER"]
+VALID_MARKETS = ["HOSE", "HNX", "UPCOM",", "DER"]
 mcp = FastMCP("SSI Stock Market Data MCP Server")
 
-def get_fc_client():
-    client = fc_md_client.MarketDataClient(config)
-    return client
+_client = None
 
-client = get_fc_client()
+def get_fc_client():
+    global _client
+    if _client is None:
+        _client = fc_md_client.MarketDataClient(config)
+    return _client
 
 def _validate_date_params(symbol: str, from_date: str, to_date: str):
     if not all([symbol, from_date, to_date]):
@@ -97,7 +99,7 @@ async def get_securities_list(market: str, page: int = 1, size: int = 100) -> Di
     if market not in VALID_MARKETS:
         raise ValueError("Market must be one of: HOSE, HNX, UPCOM, DER")
     req = model.securities(market, page, size)
-    response = client.securities(config, req)
+    response = get_fc_client().securities(config, req)
     return _process_securities_response(response)
 
 @mcp.tool(
@@ -170,7 +172,7 @@ async def get_securities_details(market: str, symbol: str, page: int = 1, size: 
     if market not in VALID_MARKETS:
         raise ValueError("Market must be one of: HOSE, HNX, UPCOM, DER")
     req = model.securities_details(market, symbol, page, size)
-    response = client.securities_details(config, req)
+    response = get_fc_client().securities_details(config, req)
     return _process_securities_details_response(response)
 
 def _process_securities_details_response(response: Dict) -> Dict:
@@ -246,7 +248,7 @@ async def get_index_components(index: str = "vn100", page: int = 1, size: int = 
     if not index:
         raise ValueError("Index code is required")
     req = model.index_components(index, page, size)
-    response = client.index_components(config, req)
+    response = get_fc_client().index_components(config, req)
     return _process_index_components_response(response)
 
 def _process_index_components_response(response: Dict) -> Dict:
@@ -312,7 +314,7 @@ async def get_index_list(exchange: str = "hnx", page: int = 1, size: int = 100) 
         raise ValueError("Exchange code is required")
     
     req = model.index_list(exchange, page, size)
-    response = client.index_list(config, req)
+    response = get_fc_client().index_list(config, req)
     return _process_index_list_response(response)
 
 def _process_index_list_response(response: Dict) -> Dict:
@@ -386,7 +388,7 @@ async def get_daily_ohlc(symbol: str, from_date: str, to_date: str,
     """
     _validate_date_params(symbol, from_date, to_date)
     req = model.daily_ohlc(symbol, from_date, to_date, page, size, ascending)
-    response = client.daily_ohlc(config, req)
+    response = get_fc_client().daily_ohlc(config, req)
     return _process_ohlc_response(response)
 
 def _process_ohlc_response(response: Dict) -> Dict:
@@ -476,7 +478,7 @@ async def get_intraday_ohlc(symbol: str, from_date: str, to_date: str,
     """
     _validate_date_params(symbol, from_date, to_date)
     req = model.intraday_ohlc(symbol, from_date, to_date, page, size, ascending, interval)
-    response = client.intraday_ohlc(config, req)
+    response = get_fc_client().intraday_ohlc(config, req)
     return _process_intraday_ohlc_response(response)
 
 def _process_intraday_ohlc_response( response: Dict) -> Dict:
@@ -582,7 +584,7 @@ async def get_daily_index( from_date: str, to_date: str, channel_id: str = "123"
     if not all([from_date, to_date]):
         raise ValueError("from_date and to_date are required")
     req = model.daily_index(channel_id, index, from_date, to_date, page, size, '', '')
-    response = client.daily_index(config, req)
+    response = get_fc_client().daily_index(config, req)
     return _process_daily_index_response(response)
 
 def _process_daily_index_response( response: Dict) -> Dict:
@@ -713,7 +715,7 @@ async def get_stock_price(symbol: str, from_date: str, to_date: str,
     """
     _validate_date_params(symbol, from_date, to_date)
     req = model.daily_stock_price(symbol, from_date, to_date, page, size, exchange)
-    response = client.daily_stock_price(config, req)
+    response = get_fc_client().daily_stock_price(config, req)
     return _process_stock_price_response(response)
 
 def _process_stock_price_response(response: Dict) -> Dict:
